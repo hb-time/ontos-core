@@ -1,9 +1,9 @@
 {
   "name": "@ontos/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "type": "module",
-  "description": "Framework-agnostic Ontos runtime kernel: store, hub, policy, leases, intents, bindings, controls.",
+  "description": "Framework-agnostic Ontos kernel: Matter store/hub/policy/leases/intents/bindings/controls plus the shared protocol layers (pack manifests, signed registry, execution ledger, monitor, MCP projection, telemetry).",
   "exports": {
     "./*": "./src/*"
   },
@@ -14,8 +14,7 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hb-time/dsh-ontos.git",
-    "directory": "packages/core"
+    "url": "git+https://github.com/hb-time/dsh-ontos.git"
   },
   "homepage": "https://github.com/hb-time/dsh-ontos#readme",
   "bugs": {
