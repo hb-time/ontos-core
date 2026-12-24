@@ -234,47 +234,55 @@ export class PmHub {
       this.store.enforceFreshness(this.freshness, now)
       return
     }
-    const scopeOptions = {
-      ...exec.agent === undefined ? {} : { agent: exec.agent, scope: exec.agent },
-      ...exec.signal === undefined ? {} : { signal: exec.signal },
-      ...exec.cwd === undefined ? {} : { cwd: exec.cwd },
-    }
-    // Fetch every provider concurrently, then apply the snapshots in provider
-    // order: reads dominate a reconcile and are independent, so total sync time
-    // is the slowest provider instead of the sum of all of them.
-    const entries = [...this.providers.values()]
-    const gathered = await Promise.all(entries.map(async provider => {
-      const startedAt = Date.now()
-      try {
-        return { provider, objects: await provider.list(this, scopeOptions), ms: Date.now() - startedAt }
-      } catch (error) {
-        return { provider, error, ms: Date.now() - startedAt }
+    // Providers list concurrently against the store as it stands before apply.
+    // A pass id lets them share one observation for this reconcile only.
+    this.syncPass = (this.syncPass ?? 0) + 1
+    this.syncing = true
+    try {
+      const scopeOptions = {
+        ...exec.agent === undefined ? {} : { agent: exec.agent, scope: exec.agent },
+        ...exec.signal === undefined ? {} : { signal: exec.signal },
+        ...exec.cwd === undefined ? {} : { cwd: exec.cwd },
       }
-    }))
-    const timings = {}
-    for (const { provider, objects, error, ms } of gathered) {
-      timings[provider.kind] = ms
-      if (error !== undefined) {
-        this.syncErrors[provider.kind] = String(error?.message ?? error)
-        continue
-      }
-      const seen = new Set()
-      for (const raw of objects ?? []) {
-        seen.add(raw.uri)
-        this.store.upsert(raw)
-      }
-      if (provider.exact === true) {
-        const kind = `dsh/${provider.kind}`
-        for (const existing of this.store.all()) {
-          if (existing.kind !== kind) continue
-          if (!seen.has(existing.uri)) this.store.remove(existing.uri, 'provider-no-longer-reports')
+      // Fetch every provider concurrently, then apply the snapshots in provider
+      // order: reads dominate a reconcile and are independent, so total sync time
+      // is the slowest provider instead of the sum of all of them.
+      const entries = [...this.providers.values()]
+      const gathered = await Promise.all(entries.map(async provider => {
+        const startedAt = Date.now()
+        try {
+          return { provider, objects: await provider.list(this, scopeOptions), ms: Date.now() - startedAt }
+        } catch (error) {
+          return { provider, error, ms: Date.now() - startedAt }
         }
+      }))
+      const timings = {}
+      for (const { provider, objects, error, ms } of gathered) {
+        timings[provider.kind] = ms
+        if (error !== undefined) {
+          this.syncErrors[provider.kind] = String(error?.message ?? error)
+          continue
+        }
+        const seen = new Set()
+        for (const raw of objects ?? []) {
+          seen.add(raw.uri)
+          this.store.upsert(raw)
+        }
+        if (provider.exact === true) {
+          const kind = `dsh/${provider.kind}`
+          for (const existing of this.store.all()) {
+            if (existing.kind !== kind) continue
+            if (!seen.has(existing.uri)) this.store.remove(existing.uri, 'provider-no-longer-reports')
+          }
+        }
+        delete this.syncErrors[provider.kind]
       }
-      delete this.syncErrors[provider.kind]
+      this.syncTimings = timings
+      this.syncLastMs = Date.now() - now
+      this.store.enforceFreshness(this.freshness, now)
+    } finally {
+      this.syncing = false
     }
-    this.syncTimings = timings
-    this.syncLastMs = Date.now() - now
-    this.store.enforceFreshness(this.freshness, now)
   }
 
   /** Force one reconcile and report per-provider durations (observability). */
