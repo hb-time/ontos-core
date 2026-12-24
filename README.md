@@ -1,6 +1,6 @@
 # ontos-core
 
-`@ontos/core` — the host-independent kernel of [ontos](https://github.com/hb-time/dsh-ontos):
+`@ontos/core` — the host-independent kernel of [ontos](https://github.com/hb-time/dsh-ontos) · [内核仓库](https://github.com/hb-time/ontos-core):
 the Matter object bus plus the protocol layers every host shares. No DSH dependency and no
 runtime dependencies of its own.
 

@@ -14,10 +14,10 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hb-time/dsh-ontos.git"
+    "url": "git+https://github.com/hb-time/ontos-core.git"
   },
-  "homepage": "https://github.com/hb-time/dsh-ontos#readme",
+  "homepage": "https://github.com/hb-time/ontos-core#readme",
   "bugs": {
-    "url": "https://github.com/hb-time/dsh-ontos/issues"
+    "url": "https://github.com/hb-time/ontos-core/issues"
   }
 }
